@@ -165,7 +165,11 @@ Maak een alternatieve vorm van de functie `create_particles` die alle deeltjes e
 def create_uniform_particles(particles):
     """ Leegmaken en opnieuw aanmaken van deeltjes met uniforme snelheid in lijst """
     particles.clear()
-    ### YOUR CODE HERE ###
+    for i in range (N):
+        vx = 0.0
+        vy = np.random.choice([-1,1])*V_0
+        pos = np.random.uniform(-BOX_SIZE_0/2 + RADIUS, BOX_SIZE_0/2 - RADIUS, 2)
+        particles.append(ParticleClass(m=1.0, v=[vx, vy], r=pos, R=RADIUS))
 ```
 
 
@@ -176,11 +180,34 @@ Creëer `N` deeltjes met deze functie en plot hiervan de kinetische energie in d
 
 ```python tags=["NB4_numsteps"]
 # Jouw antwoord
+def calculate_num_steps():
+    return int(np.ceil(2*BOX_SIZE_0/(V_0*DT))) #np.ceil is om het getal naar beneden af te ronden
 
-#def calculate_num_steps():
-#    return ...
+def kin_energy_xy(particles):
+    """ totale kinetische energie in x- en y-richting """
+    Ex = sum(0.5*p.m*p.v[0]**2 for p in particles)
+    Ey = sum(0.5*p.m*p.v[1]**2 for p in particles)
+    return Ex, Ey
 
-### YOUR CODE HERE ###
+num_steps = calculate_num_steps()
+particles = []
+create_uniform_particles(particles)
+
+E_x = np.zeros(num_steps + 1)
+E_y = np.zeros(num_steps + 1)
+E_x[0], E_y[0] = kin_energy_xy(particles)
+
+for i in range(1, num_steps+1):
+    take_time_step(particles)
+    E_x[i], E_y[i] = kin_energy_xy(particles)
+t = np.arange(num_steps+1)*DT
+plt.figure()
+plt.plot(t, E_x, 'k', label='x-richting')
+plt.plot(t, E_y, 'b', label='y-richting')
+plt.xlabel('$t$')
+plt.ylabel('$E_k$')
+plt.legend()
+plt.show()
 ```
 
 <!-- #region tags=[] -->
@@ -370,7 +397,29 @@ for i in range(5000):
 norm_counts = tot_counts / 20
 
 def maxwell2d(v,a):
-### YOUR CODE HERE ###
+    return 2*a*v*np.exp(-a*v**2)
+
+v_centers = 0.5*(bins[1:] + bins[:-1]) 
+
+popt, pcov = curve_fit(maxwell2d, v_centers, norm_counts)
+a_fit = popt[0]
+
+v_plot = np.linspace(0, 3*V_0, 200)
+plt.plot(v_centers, norm_counts, 'ko', label='simulatie')
+plt.plot(v_plot, maxwell2d(v_plot, a_fit), 'r-', label='fit')
+plt.legend()
+plt.show()
+
+
+```
+
+```python
+m = particles[0].m
+m_unit = 28*1.6605e-27
+v_unit = 417
+k = 1.308649e-23
+T_fit = m * m_unit * v_unit**2 / (2 * k * a_fit)
+print(T_fit, 'K')
 ```
 
 ```{exercise}
