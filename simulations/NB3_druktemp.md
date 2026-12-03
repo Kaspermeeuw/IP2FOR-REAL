@@ -32,8 +32,7 @@ Eerst roepen we de juiste pakketten van Python aan en bepalen we de waardes van 
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.animation import FuncAnimation
-
-BOX_SIZE_0 = 10                # Hoogte en lengte startvolume
+BOX_SIZE_0 = 10               # Hoogte en lengte startvolume
 N = 40                         # Aantal deeltjes
 V_0 = 1                        # Startsnelheid van deeltjes
 RADIUS = 0.3                   # Straal van moleculen
@@ -221,10 +220,19 @@ Schrijf een functie die de temperatuur van het gas in onze simulatie bepaalt:
 ```
 
 ```python tags=["NB3_tempfun"]
+u = 1.66054e-27
+m_deeltje = 28*u # we nemen de molaire massa van stikstof, aangezien die het meest aanwezig is in lucht
+v_deeltje = 417 #volgens die opdracht uit de andere notebook
+
 def temperature(particles) -> float:
     temp = 0.0 
-    ### YOUR CODE HERE ###
+    k = 1.380649e-23
+    #f = 2 maar het heeft geen zin die als variabele te pakken nu omdat f/2 toch 1 is. 
+    E_avg = np.mean([p.kin_energy for p in particles])
+    E_correct = E_avg * m_deeltje * v_deeltje**2
+    temp = E_correct/k
     return temp
+#hier komt wel een extreem hoog getal uit, omdat we als massa 1kg nemen, en niet de massa van bijvoorbeeld een stikstofmolecuul. Aha ik zie nu dat we dat inderdaad moeten aanpassen
 ```
 
 <!-- #region tags=[] -->
@@ -237,22 +245,23 @@ Gebruik deze functie om een simulatie te maken waarin je de temperatuur als func
 
 ```python tags=["NB3_check_const_temp"]
 # ruimte voor uitwerking
-
+l_deeltje = 1e-9 #volgens die vorige opgave ook, waardoor 1 simulatie-eenheid gelijk is aan 1 nanometer
+t_deeltje = l_deeltje/v_deeltje
 particles = []
-temperatures = np.zeros(100, dtype=float)
-times = np.linspace(1, 100, 100)
+temperatures = np.zeros(100, dtype=float) 
+times = np.linspace(1, 100, 100) *DT*t_deeltje
 
 create_particles(particles)
 for i in range(100):
     take_time_step(particles)
     # vastleggen van temperatuur per tijdstap
-    ### YOUR CODE HERE ###
+    temperatures[i] = temperature(particles)
 
 plt.figure()
-plt.xlabel('Time')
-plt.ylabel('Temperature')
+plt.xlabel('$t$ (s)')
+plt.ylabel('$T$ (K)')
 # plotten van tijd tegen temperatuur
-### YOUR CODE HERE ###
+plt.plot(times, temperatures, 'k.')
 plt.show()
 ```
 
@@ -265,6 +274,9 @@ In een vorige module heb je de vermenigvuldigingsfactoren en eenheden bij de con
 - Breid de berekening uit, zodat de eenheden kloppen bij het model dat we probeerden weer te geven.
 ```
 <!-- #endregion -->
+
+gedaan, temperatuurberekening aangepast naar daadwerkelijke waarden en tijd aangepast naar daadwerkelijke tijd. 
+
 
 ## Druk
 
@@ -342,12 +354,17 @@ Wat zou je als verklaring hiervoor geven?
 
 <!-- #endregion -->
 
+een verklaring voor de niet-vlakke grafiek is dat maar een paar deeltjes per tijdstap de wand raken, en niet even verdeeld waardoor je dus random pieken ziet. 
+
 ```python tags=["NB3_plot_pres"]
 particles = []
 pressures = np.zeros(100, dtype=float)
 times = np.linspace(1, 100, 100)
+create_particles(particles)
 
-### YOUR CODE HERE ###
+for z in range(100):
+    take_time_step(particles)
+    pressures[z] = pressure
 
 plt.figure()
 plt.xlabel('Time [step]')
@@ -376,7 +393,25 @@ Zet je initiële waarden weer terug.
 <!-- #endregion -->
 
 ```python tags=[]
-### YOUR CODE HERE ###
+particles = []
+pressures = np.zeros(100, dtype=float)
+times = np.linspace(1, 100, 100)
+BOX_SIZE_0 = BOX_SIZE_0*10
+for k in range (10):
+    create_particles(particles)
+
+for z in range(100):
+    take_time_step(particles)
+    pressures[z] = pressure
+
+plt.figure()
+plt.xlabel('Time [step]')
+plt.ylabel('Pressure [a.u.]')
+
+plt.plot(times, pressures, '-r')
+
+plt.show()
+
 
 ```
 
@@ -424,8 +459,19 @@ pressures = np.zeros(N_steps, dtype=float)
 times = np.linspace(1, N_steps, N_steps)
 
 create_particles(particles)
+pressure = 0.0
+for z in range(N_steps):
+    take_time_step(particles)
+    pressures[z] = pressure
 
-### YOUR CODE HERE ###
+plt.figure()
+plt.xlabel('Time [step]')
+plt.ylabel('Pressure [a.u.]')
+
+plt.plot(times, pressures, '-r')
+
+plt.show()
+
 
 ```
 
@@ -437,7 +483,7 @@ We kunnen de gevonden druk nu wel uitdrukken in SI-eenheden met behulp van de vo
 ```
 
 ```{solution} ex-druktemp-7
-### YOUR CODE HERE ###
+Waarschijnlijk komt dat door het feit dat het een 2D simulatie is en niet 3D. Daarbij zijn de deeltjes waarschijnlijk te groot, waardoor ze ook vaker botsen met de wand, omdat ze zelf ruimte innemen. Daarbij is het een realtief korte meting, waardoor je misschien geen accurate waarde voor de gemiddelde druk kan bepalen. 
 ```
 
 
@@ -449,7 +495,7 @@ Leg op basis van de vormen die je ziet en de bijbehorende wiskunde uit dat dit e
 ```
 
 ```{solution} ex-druktemp-8
-### YOUR CODE HERE ###
+het gewicht van k stappen geleden wordt exponentieel minder door de factor 0.9, die komt door 1-aplha. Een meting van k stappen geleden wordt dus steeds minder waard, exponentieel door $0.9^k$. voortschrijdend komt doordat elke stap er een meting bij komt waardoor gemiddelde dus met de tijd meegaat. En het woord gemiddelde komt dan doordat de gewichten van alle stappen optelt tot 1. 
 ```
 
 
@@ -479,7 +525,29 @@ Controleer of je uitkomst overeenkomt met de theorie en verifieer hiermee de cod
 ```
 
 ```python
-### YOUR CODE HERE ###
+P_sim = np.mean(pressures[100:])                    
+m = particles[0].m
+v2_gem = np.mean([np.dot(p.v, p.v) for p in particles])  
+A = BOX_SIZE_0**2
+P_theorie = m * len(particles) * v2_gem / (2*A)
+print(P_sim, P_theorie)
+
+```
+
+de verhouding is dus iets wel wat groter dan 1. Dat kan komen doordat de theorie uitgaat van puntdeeltjes, terwijl de deeltjes van de simulatie een straal hebben. Daarbij botsen ze ook onderling omdat ze een eigen volume innemen, waardoor de deeltjes misschien vaker de wand raken. We kunnen dit verifiëren door minder deeltjes te nemen, en kijken hoe de gemiddelde druk dan verandert. we zijn dat bij weinig deeltjes, bijvoorbeeld 5, de verhouding tussen de simulatie en de theorie 1 nadert. 
+
+```python
+for N in [5, 10, 20, 40]:
+    particles = []
+    pressure = 0.0
+    create_particles(particles)
+    P = np.zeros(1000)
+    for z in range(1000):
+        take_time_step(particles)
+        P[z] = pressure
+    P_th = N * 1.0 * V_0**2 / (2*BOX_SIZE_0**2)
+    print(N, round(np.mean(P[100:]), 3), round(P_th, 3), round(np.mean(P[100:])/P_th, 2))
+
 ```
 
 In [de formule voor de tweedimensionale druk](2d_pressure) kan je de structuur van de ideale gaswet herkennen. 
@@ -493,7 +561,8 @@ Herleid dezelfde formule af voor het driedimensionale geval. Laat zien welke rel
 
 ```{solution} ex-druktemp9b
 Geef hier de relatie tussen de constanten...
-### YOUR CODE HERE ###
+Noe je neemt de formule uit stap 5 maar je rekent dan met $l^2$ waardoor je krijgt $(P)=mN/V (v_x^2)$. In 3d is $v_x^2 = 1/3 v^2$. Daarom krijg je $(P) = mN/V (v^2)/3$ De ideale gaswet luidt $PV = NkT$, dus als je het invult krijg je $3/2k = 1/2m(v^2)$
+wat gewoon de formule is die we eerder hebben gebruikt maar de met 3 dimensies, f=3 dus. 
 ```
 
 
