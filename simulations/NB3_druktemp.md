@@ -230,7 +230,7 @@ def temperature(particles) -> float:
     #f = 2 maar het heeft geen zin die als variabele te pakken nu omdat f/2 toch 1 is. 
     E_avg = np.mean([p.kin_energy for p in particles])
     E_correct = E_avg * m_deeltje * v_deeltje**2
-    temp = E_correct/k
+    temp = E_correct/k                         #temperatuur
     return temp
 #hier komt wel een extreem hoog getal uit, omdat we als massa 1kg nemen, en niet de massa van bijvoorbeeld een stikstofmolecuul. Aha ik zie nu dat we dat inderdaad moeten aanpassen
 ```
