@@ -38,7 +38,7 @@ import matplotlib.pyplot as plt
 # Beginwaarden
 dt = 0.50                  #s en deze heb ik nu veranderd van 0.25 naar 0.5
 t_e = 10                   #s
-N = int(t_e/dt)+1
+N = int(t_e/dt)+1          #kracht
 t = np.arange(0,t_e+dt,dt) #s
 
 # fietser 1
@@ -52,7 +52,7 @@ a_2 = .5                   #m/s^2
 
 # Uitvoeren van de simulatie
 for i in range(0,N-1):
-    x_1[i+1] = x_1[i] + v_1*dt
+    x_1[i+1] = x_1[i] + v_1*dt         #nieuwe posities
     
     x_2[i+1] = x_2[i] + v_2[i]*dt
     v_2[i+1] = v_2[i] + a_2*dt
